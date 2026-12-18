@@ -148,4 +148,25 @@
   // Called after signing in, so a new account never shows the last account's limit.
   window.spendSyncLimit = () => { lastSync = Date.now(); sync(); };
   renderPill();
+
+  // Home Screen widget: copy the Scriptable script. It is fetched ahead of time, because an iPhone only lets a page copy
+  // straight after a tap; if that still fails, the script opens in its own tab to copy by hand.
+  const widgetBtn = document.querySelector('#copy-widget');
+  if (widgetBtn) {
+    const URL_W = 'widget/my-spending-widget.js';
+    let script = null;
+    const load = () => (script ? Promise.resolve(script) : fetch(URL_W, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : Promise.reject(new Error('script')))).then((t) => { script = t; return t; }));
+    const say = (t) => { widgetBtn.firstChild.textContent = t; setTimeout(() => { widgetBtn.firstChild.textContent = 'Copy widget script'; }, 2500); };
+    document.querySelector('#settings-open') && document.querySelector('#settings-open').addEventListener('click', () => { load().catch(() => {}); });
+    widgetBtn.addEventListener('click', async () => {
+      try {
+        if (script) await navigator.clipboard.writeText(script);
+        else if (window.ClipboardItem && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': load().then((t) => new Blob([t], { type: 'text/plain' })) })]);
+        else await navigator.clipboard.writeText(await load());
+        say('Copied. Now paste it in Scriptable');
+      } catch (e) {
+        window.open(URL_W, '_blank', 'noopener');
+      }
+    });
+  }
 })();

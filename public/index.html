@@ -38,6 +38,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 button { font: inherit; color: inherit; }
 .page { max-width: 34rem; margin-inline: auto; padding: 0 max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 .stack { display: grid; gap: 14px; }
+.set-steps { margin: 6px 0 10px; padding-left: 22px; }
+.set-steps li { margin: 4px 0; }
 .muted { color: var(--muted); }
 
 /* Header */
@@ -774,6 +776,18 @@ button:focus-visible, input:focus-visible, summary:focus-visible, select:focus-v
     </div>
     <button type="button" class="btn-plain set-row" id="heroes-open">Heroes<span aria-hidden="true">&rsaquo;</span></button>
     <p>Fresh: calm and playful, with your hero pig and a candy jar for your daily limit. Arcade: an 8-bit look with an HP bar and a little runner. Only on this phone.</p>
+  </section>
+
+  <section class="set-group" aria-labelledby="set-widget">
+    <h3 class="set-h" id="set-widget">Home Screen widget</h3>
+    <p>See what you spent today, this week, this month and this year on your iPhone Home Screen, with the free app Scriptable.</p>
+    <ol class="set-steps">
+      <li>Get <b>Scriptable</b> from the App Store.</li>
+      <li>Tap <b>Copy widget script</b> below. In Scriptable, tap <b>+</b>, paste it, and name it <b>My spending</b>.</li>
+      <li>Run it once and paste your setup code (<b>Set up the Shortcut again</b> shows it). It stays in your iPhone's Keychain.</li>
+      <li>Add a Scriptable widget to your Home Screen, choose <b>My spending</b>, and type <b>clean</b>, <b>fresh</b> or <b>arcade</b> in Parameter.</li>
+    </ol>
+    <button type="button" class="btn-plain set-row" id="copy-widget">Copy widget script<span aria-hidden="true">&rsaquo;</span></button>
   </section>
 
   <section class="set-group" aria-labelledby="set-hero">

@@ -646,6 +646,33 @@ const routes = {
     return { ranges: { 7: one(7), 30: one(30), 365: one(365) } };
   },
 
+  // The iPhone Home Screen widget (Scriptable): what was spent today, this week, this month and this year, worked out
+  // with the app's own rules. Read-only, and it signs in with the same setup code as the Shortcut (kept in the phone's
+  // Keychain by the widget script), never with the app's session.
+  'GET widget': async (req) => {
+    const u = await userFromCode(req);
+    const now = Date.now();
+    const day = compute.trailingRange(1, u.tz, now);
+    const week = compute.rangeFor('week', null, u.tz, now);
+    const month = compute.rangeFor('month', null, u.tz, now);
+    const year = compute.rangeFor('year', null, u.tz, now);
+    const from = week.start < year.start ? week.start : year.start;
+    const rows = issuesOf(u.id, await q("select p.id, p.title, p.body, p.state, p.kind, p.created_at, b.n as b_n, b.need as b_need, b.fun as b_fun, b.unk as b_unk, exists(select 1 from bill_drafts d where d.purchase_id = p.id) as b_draft from purchases p left join (select purchase_id, count(*)::int as n, sum(alloc) filter (where kind = 'need') as need, sum(alloc) filter (where kind = 'fun') as fun, sum(alloc) filter (where kind = 'unk') as unk from bill_items where user_id = $1 group by purchase_id) b on b.purchase_id = p.id where p.user_id = $1 and p.state = 'open' and p.created_at >= $2 and p.created_at < $3 order by p.created_at desc limit 20000", [u.id, from, day.end]));
+    const custom = await loadCustom(u);
+    const sum = (r) => {
+      const mine = rows.filter((x) => x.created_at >= r.start && x.created_at < r.end);
+      const s = compute.withCustom(custom, () => compute.summary(mine, [], u.tz, now, false, false));
+      return { total: s.total, count: s.count };
+    };
+    return {
+      day: { ...sum(day), title: 'Today' },
+      week: { ...sum(week), title: week.title },
+      month: { ...sum(month), title: month.title },
+      year: { ...sum(year), title: year.title },
+      limit: limitOf(u), at: new Date(now).toISOString()
+    };
+  },
+
   'POST purchases': async (req) => {
     const u = await signedIn(req);
     const b = await readBody(req);

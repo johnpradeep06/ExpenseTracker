@@ -96,6 +96,18 @@ const assert = require('assert');
   r = await call('POST', 'log', { headers: { 'x-setup-code': code }, body: JSON.stringify({ merchant: 'Metro\nCategory: Hack', amount: 30 }) });
   ok(r.status === 200 && /\$42\.40/.test(r.data.message), 'code in header, text body, newline injection flattened');
 
+  // the Home Screen widget: today, week, month and year, signed in with the setup code
+  r = await call('GET', 'widget', { auth: code });
+  ok(r.status === 200 && r.data.day.total === 42.4 && r.data.day.count === 2, 'widget: today is $42.40 from 2 purchases (the Wallet duplicate counted once)');
+  ok([r.data.week, r.data.month, r.data.year].every((x) => x.total >= 42.4 && x.title), 'widget: week, month and year each include today, with a title');
+  ok(/\d{4}/.test(r.data.month.title) && typeof r.data.limit === 'number' && r.data.at, 'widget: month title, the daily limit and the time');
+  r = await call('GET', 'widget');
+  ok(r.status === 401, 'widget: no setup code, no numbers');
+  r = await call('GET', 'widget', { auth: ana });
+  ok(r.status === 401, 'widget: the app session is not a setup code');
+  r = await call('GET', 'widget', { auth: 'sp_wrongwrongwrongwrongwrong' });
+  ok(r.status === 401, 'widget: a wrong setup code is refused');
+
   // purchases are private to each person
   r = await call('GET', 'purchases', { auth: ana });
   ok(r.data.length === 3 && r.data.every((i) => i.state === 'open'), 'Ana sees her 3 purchases');
